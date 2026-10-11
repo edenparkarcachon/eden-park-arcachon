@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var ALL_SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', 'Taille unique'];
+  var ALL_SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '39-42', '43-46', 'Taille unique'];
   var TOKEN_KEY = 'ep_admin_token';
   var state = { catalog: null, stock: {}, editing: null, isNew: false, dirty: false, rebuild: false, backorderDays: 15 };
 
