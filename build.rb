@@ -758,6 +758,7 @@ js_catalog = {
   "returnDays" => SITE["return_days"],
   "backorderDays" => SITE["shipping"]["backorder_days"],
   "gift" => SITE["gift"] || { "enabled" => false },
+  "freeGift" => SITE["free_gift"] || { "enabled" => false },
   "stock" => STOCK,
   "analyticsId" => analytics_on? ? SITE["analytics_id"] : "",
   "products" => PRODUCTS.map do |p|

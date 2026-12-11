@@ -88,5 +88,12 @@
     "enabled": true,
     "price": 0,
     "description": "Paquet cadeau Eden Park, avec votre message glissé dans une carte"
+  },
+  "free_gift": {
+    "enabled": false,
+    "threshold": 24000,
+    "product": "",
+    "starts": "",
+    "ends": ""
   }
 }

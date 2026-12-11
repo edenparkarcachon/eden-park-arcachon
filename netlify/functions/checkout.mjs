@@ -11,7 +11,7 @@
 import { getCatalog, getStock, isBackorder, getSite, backorderDays } from "../lib/catalog.mjs";
 import { json } from "../lib/http.mjs";
 import { findPromo, evaluatePromo } from "../lib/promos.mjs";
-import { getOffers, effectivePrice } from "../lib/pricing.mjs";
+import { getOffers, effectivePrice, isActive, parisDate } from "../lib/pricing.mjs";
 
 const DOMTOM = ["GP", "MQ", "GF", "RE", "YT", "PM", "BL", "MF", "WF", "PF", "NC"];
 const MAX_QTY = 10;
@@ -94,6 +94,33 @@ export async function buildSession(payload, siteUrl) {
       lineItems.push({ quantity: 1, price_data: { currency: "eur", unit_amount: gift.price, tax_behavior: "inclusive", product_data: { name: "Emballage cadeau" } } });
     }
   }
+  // Cadeau offert à partir d'un montant (campagne Réglages) : seuil et éligibilité
+  // revérifiés ici, jamais à partir de ce que le navigateur affirme.
+  const freeGift = site.free_gift || {};
+  if (payload.freeGift && payload.freeGift.color && freeGift.enabled
+    && isActive(freeGift, parisDate()) && subtotal >= (freeGift.threshold || 0)) {
+    const gp = catalog.products.find((x) => x.slug === freeGift.product);
+    if (gp && gp.colors.some((c) => c.name === payload.freeGift.color) && gp.sizes.length) {
+      const giftSize = gp.sizes[0];
+      const giftPhoto = gp.images.find((im) => im.src && !im.placeholder);
+      const giftName = gp.name.replace(/[«»]/g, "").replace(/\s+/g, " ").trim();
+      lineItems.push({
+        quantity: 1,
+        price_data: {
+          currency: "eur",
+          unit_amount: 0,
+          tax_behavior: "inclusive",
+          product_data: {
+            name: `${giftName} – ${payload.freeGift.color} (offert)`,
+            images: giftPhoto ? [`${siteUrl}/assets/img/${giftPhoto.src}`] : undefined,
+            metadata: { slug: gp.slug, couleur: payload.freeGift.color, taille: giftSize },
+          },
+        },
+      });
+      metadata[`item_${items.length}`] = [gp.slug, payload.freeGift.color, giftSize, 1, "offert"].join("|").slice(0, 500);
+    }
+  }
+
   metadata.sur_commande = backorder ? "oui" : "non";
 
   // Code promo : vérifié et calculé ici, jamais par le navigateur

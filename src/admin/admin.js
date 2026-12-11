@@ -615,7 +615,7 @@
       var items = o.articles.map(function (a) {
         var p = state.catalog.products.filter(function (x) { return x.slug === a.slug; })[0];
         return '<li>' + a.qty + ' × ' + esc(p ? p.name : a.slug) + ' – ' + esc(a.color) + (a.size !== 'Taille unique' ? ' – ' + esc(a.size) : '') +
-          (a.surCommande ? ' <span class="tag tag--late">sur commande</span>' : '') + '</li>';
+          (a.surCommande ? ' <span class="tag tag--late">sur commande</span>' : '') + (a.offert ? ' <span class="tag">🎁 Offert</span>' : '') + '</li>';
       }).join('');
       var addr = o.adresse ? [o.adresse.line1, o.adresse.line2, (o.adresse.postal_code || '') + ' ' + (o.adresse.city || ''), o.adresse.country].filter(Boolean).map(esc).join(', ') : '';
       var opts = STATUTS.map(function (s) { return '<option value="' + s[0] + '"' + (o.statut === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('');
@@ -796,8 +796,9 @@
         return fc;
       case 'select':
         input = el('select', { id: id });
-        def.options.forEach(function (o) { input.appendChild(el('option', { value: o[0], text: o[1] })); });
-        input.value = val || def.options[0][0];
+        var selOpts = typeof def.options === 'function' ? def.options() : def.options;
+        selOpts.forEach(function (o) { input.appendChild(el('option', { value: o[0], text: o[1] })); });
+        input.value = val || (selOpts[0] && selOpts[0][0]) || '';
         input.addEventListener('change', function () { obj[def.k] = input.value; markDirty(); });
         break;
       default:
@@ -1118,6 +1119,12 @@
       { k: 'enabled', type: 'bool', label: 'Proposer l’emballage cadeau' },
       { k: 'price', type: 'euro', label: 'Prix (€, 0 = offert)' },
       { k: 'description', label: 'Description affichée au client', placeholder: 'ex. Paquet cadeau Eden Park avec votre message' }] },
+    { type: 'group', k: 'free_gift', label: 'Cadeau à partir d’un montant', help: 'Un produit offert automatiquement dès que le panier atteint un certain montant (hors prix de ce produit lui-même). Le seuil s’apprécie avant un éventuel code promo.', fields: [
+      { k: 'enabled', type: 'bool', label: 'Activer la campagne' },
+      { k: 'threshold', type: 'euro', label: 'Montant du panier à partir duquel le produit est offert (€)' },
+      { k: 'product', type: 'select', label: 'Produit offert', options: function () { return [['', '— Choisir —']].concat(state.catalog.products.map(function (p) { return [p.slug, p.name]; })); } },
+      { k: 'starts', type: 'date', label: 'Début (facultatif)' },
+      { k: 'ends', type: 'date', label: 'Fin incluse (facultatif)' }] },
     { type: 'group', k: 'legal', label: 'Mentions légales', help: 'Les autres informations (SIRET, TVA…) proviennent du registre du commerce.', fields: [
       { k: 'capital', label: 'Capital social', placeholder: 'ex. 10 000 €' }, { k: 'mediator', type: 'textarea', label: 'Médiateur de la consommation (nom et site web)', rows: 2 },
       { k: 'director', label: 'Directeur de la publication' }] },

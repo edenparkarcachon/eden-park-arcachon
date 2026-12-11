@@ -36,8 +36,8 @@ export async function applyOrder(session) {
 
   const meta = session.metadata || {};
   const items = Object.keys(meta).filter((k) => /^item_\d+$/.test(k)).sort((a, b) => +a.slice(5) - +b.slice(5)).map((k) => {
-    const [slug, color, size, qty] = meta[k].split("|");
-    return { slug, color, size, qty: parseInt(qty, 10) || 0 };
+    const [slug, color, size, qty, flag] = meta[k].split("|");
+    return { slug, color, size, qty: parseInt(qty, 10) || 0, offert: flag === "offert" };
   });
 
   const recorded = [];

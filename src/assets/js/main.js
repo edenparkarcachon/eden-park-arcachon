@@ -8,6 +8,8 @@
   var STOCK = CAT.stock || {}; // remplacé par le stock en temps réel (/api/stock)
   var GIFT = CAT.gift || { enabled: false };
   var GIFT_KEY = 'ep_gift';
+  var FREEGIFT = CAT.freeGift || { enabled: false };
+  var FREEGIFT_KEY = 'ep_freegift';
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
@@ -125,6 +127,25 @@
       : '<strong>Bonne nouvelle :</strong> la livraison est offerte en France métropolitaine !';
     return msg + '<div class="free-ship__bar"><span style="width:' + pct + '%"></span></div>';
   }
+  /* ---------- Cadeau offert à partir d'un montant ---------- */
+  function freeGiftProduct() { return FREEGIFT.product ? product(FREEGIFT.product) : null; }
+  function freeGiftActive() {
+    if (!FREEGIFT.enabled || !freeGiftProduct()) return false;
+    var d = parisToday();
+    if (FREEGIFT.starts && d < FREEGIFT.starts) return false;
+    if (FREEGIFT.ends && d > FREEGIFT.ends) return false;
+    return true;
+  }
+  function freeGiftHtml(sub) {
+    if (!freeGiftActive() || !sub) return '';
+    var p = freeGiftProduct();
+    var left = FREEGIFT.threshold - sub;
+    var pct = Math.min(100, Math.round(sub / FREEGIFT.threshold * 100));
+    var msg = left > 0
+      ? 'Plus que <strong>' + euro(left) + '</strong> d’achat pour profiter de <strong>' + esc(p.name) + '</strong>, offert !'
+      : '<strong>' + esc(p.name) + ' offert</strong> : ajouté à votre panier, choisissez sa couleur ci-dessous.';
+    return msg + '<div class="free-ship__bar"><span style="width:' + pct + '%"></span></div>';
+  }
   /* Stock : nombre disponible, ou null si non suivi (considéré disponible) */
   function avail(slug, color, size) {
     var s = STOCK[slug];
@@ -163,6 +184,7 @@
     $$('[data-cart-count]').forEach(function (el) { el.textContent = count; el.setAttribute('data-count', count); });
     $$('[data-subtotal]').forEach(function (el) { el.textContent = euro(sub); });
     $$('[data-free-ship]').forEach(function (el) { el.innerHTML = freeShipHtml(sub); });
+    $$('[data-free-gift]').forEach(function (el) { el.innerHTML = freeGiftHtml(sub); });
 
     var mini = $('[data-mini-cart]');
     if (mini) {
@@ -196,6 +218,22 @@
         var giftPrice = giftOn ? (GIFT.price || 0) : 0;
         var gr = $('[data-gift-row]');
         if (gr) { gr.hidden = !giftOn; $('[data-gift-price]').textContent = giftPrice ? euro(giftPrice) : 'Offert'; }
+        var fgEligible = freeGiftActive() && sub >= FREEGIFT.threshold;
+        var fgr = $('[data-freegift-row]');
+        if (fgr) {
+          fgr.hidden = !fgEligible;
+          if (fgEligible) {
+            var fgP = freeGiftProduct();
+            $('[data-freegift-label]').textContent = fgP.name;
+            var fgSel = $('[data-freegift-color]');
+            if (fgSel && fgSel.getAttribute('data-filled-for') !== fgP.slug) {
+              fgSel.innerHTML = fgP.colors.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
+              fgSel.setAttribute('data-filled-for', fgP.slug);
+            }
+            var fgChosen = store(FREEGIFT_KEY);
+            if (fgSel) fgSel.value = (fgChosen && fgP.colors.indexOf(fgChosen) > -1) ? fgChosen : fgP.colors[0];
+          }
+        }
         $('[data-total]').textContent = euro(sub - discount + ship + giftPrice);
         renderCartLook(c);
         var mp = $('[data-ship-price="metro"]');
@@ -493,6 +531,10 @@
     $('[data-gift-left]', giftBox).textContent = 200 - gMsg.value.length;
   }
 
+  /* ---------- Cadeau offert : choix de la couleur (panier) ---------- */
+  var fgColorSelect = $('[data-freegift-color]');
+  if (fgColorSelect) fgColorSelect.addEventListener('change', function () { store(FREEGIFT_KEY, fgColorSelect.value); });
+
   /* ---------- « Complétez le look » dans le panier ---------- */
   function renderCartLook(c) {
     var box = $('[data-cart-look]');
@@ -749,7 +791,10 @@
       fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: c, zone: currentZone(), promo: PROMO ? PROMO.code : null, gift: GIFT.enabled && giftState().on ? giftState() : null })
+        body: JSON.stringify({
+          items: c, zone: currentZone(), promo: PROMO ? PROMO.code : null, gift: GIFT.enabled && giftState().on ? giftState() : null,
+          freeGift: (freeGiftActive() && subtotal(c) >= FREEGIFT.threshold) ? { color: store(FREEGIFT_KEY) || freeGiftProduct().colors[0] } : null
+        })
       }).then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (data) { return { ok: r.ok, status: r.status, data: data }; });
       }).then(function (res) {
@@ -772,7 +817,7 @@
   /* Page de remerciement : vide le panier */
   if ($('[data-thanks]')) {
     var params = new URLSearchParams(location.search);
-    if (params.get('session_id') || params.get('demo')) { store('ep_promo', null); store('ep_gift', null); saveCart([]); }
+    if (params.get('session_id') || params.get('demo')) { store('ep_promo', null); store('ep_gift', null); store(FREEGIFT_KEY, null); saveCart([]); }
     if (params.get('demo')) $('[data-demo-notice]').hidden = false;
   }
 

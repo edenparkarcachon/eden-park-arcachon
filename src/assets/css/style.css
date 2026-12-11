@@ -199,6 +199,8 @@ ul, ol { padding-left: 1.2em; }
 .free-ship { font-size: .85rem; margin-bottom: 14px; }
 .free-ship__bar { height: 4px; background: var(--sand-2); border-radius: 2px; overflow: hidden; margin-top: 8px; }
 .free-ship__bar span { display: block; height: 100%; background: var(--navy-950); transition: width .4s var(--ease); }
+.free-gift { font-size: .85rem; margin-bottom: 14px; }
+.free-gift strong { color: var(--pink-deep); }
 .totals-row { display: flex; justify-content: space-between; margin-bottom: 12px; font-weight: 500; }
 
 /* ---------- Hero ---------- */
@@ -566,6 +568,9 @@ dialog::backdrop { background: rgba(2,10,31,.5); }
 .promo__msg.is-error { color: var(--danger); }
 .promo__msg button { background: none; border: 0; padding: 0; margin-left: 6px; text-decoration: underline; cursor: pointer; color: var(--muted); font-size: .85rem; }
 .summary__row--discount { color: var(--success); font-weight: 500; }
+.summary__row--freegift { color: var(--pink-deep); font-weight: 500; }
+.freegift__pick { display: flex; align-items: center; gap: 8px; }
+.freegift__pick select { font: inherit; padding: 4px 6px; border: 1px solid var(--line); background: #fff; color: var(--navy-950); }
 
 /* ---------- Avis clients ---------- */
 .stars { color: #c99a2e; letter-spacing: 2px; }

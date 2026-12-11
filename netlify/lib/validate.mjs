@@ -74,6 +74,14 @@ export function cleanSettings(input) {
     if (!str(s.gift.description || "", 200)) return { error: "Description de l'emballage cadeau trop longue" };
     out.gift = { enabled: !!s.gift.enabled, price, description: String(s.gift.description || "").trim() };
   }
+  if (s.free_gift) {
+    const fg = s.free_gift;
+    const threshold = parseInt(fg.threshold, 10) || 0;
+    if (threshold < 0 || threshold > 100000000) return { error: "Montant du cadeau à partir d'un seuil invalide" };
+    if (fg.enabled && (!str(fg.product, 80) || !fg.product.trim())) return { error: "Choisissez le produit offert pour la campagne « cadeau à partir d'un montant »" };
+    for (const k of ["starts", "ends"]) if (fg[k] && !/^\d{4}-\d{2}-\d{2}$/.test(fg[k])) return { error: "Date invalide pour la campagne « cadeau à partir d'un montant »" };
+    out.free_gift = { enabled: !!fg.enabled, threshold, product: String(fg.product || "").trim(), starts: fg.starts || "", ends: fg.ends || "" };
+  }
   if (s.return_days !== undefined) { if (!int(s.return_days, 14, 365)) return { error: "Le délai de retour doit être d'au moins 14 jours (minimum légal)" }; out.return_days = s.return_days; }
   if (s.legal) {
     out.legal = {};
