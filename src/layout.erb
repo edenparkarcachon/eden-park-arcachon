@@ -46,6 +46,9 @@
 <% campaign_banners.each do |msg| -%>
       <span class="announce__sale"><%= h(tokens(msg)) %></span>
 <% end -%>
+<% if (fgb = free_gift_banner) -%>
+      <span class="announce__sale"><%= h(fgb) %></span>
+<% end -%>
 <% CONTENT['announcement'].each do |msg| -%>
       <span><%= h(tokens(msg)) %></span>
 <% end -%>

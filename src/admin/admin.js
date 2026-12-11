@@ -1119,12 +1119,6 @@
       { k: 'enabled', type: 'bool', label: 'Proposer l’emballage cadeau' },
       { k: 'price', type: 'euro', label: 'Prix (€, 0 = offert)' },
       { k: 'description', label: 'Description affichée au client', placeholder: 'ex. Paquet cadeau Eden Park avec votre message' }] },
-    { type: 'group', k: 'free_gift', label: 'Cadeau à partir d’un montant', help: 'Un produit offert automatiquement dès que le panier atteint un certain montant (hors prix de ce produit lui-même). Le seuil s’apprécie avant un éventuel code promo.', fields: [
-      { k: 'enabled', type: 'bool', label: 'Activer la campagne' },
-      { k: 'threshold', type: 'euro', label: 'Montant du panier à partir duquel le produit est offert (€)' },
-      { k: 'product', type: 'select', label: 'Produit offert', options: function () { return [['', '— Choisir —']].concat(state.catalog.products.map(function (p) { return [p.slug, p.name]; })); } },
-      { k: 'starts', type: 'date', label: 'Début (facultatif)' },
-      { k: 'ends', type: 'date', label: 'Fin incluse (facultatif)' }] },
     { type: 'group', k: 'legal', label: 'Mentions légales', help: 'Les autres informations (SIRET, TVA…) proviennent du registre du commerce.', fields: [
       { k: 'capital', label: 'Capital social', placeholder: 'ex. 10 000 €' }, { k: 'mediator', type: 'textarea', label: 'Médiateur de la consommation (nom et site web)', rows: 2 },
       { k: 'director', label: 'Directeur de la publication' }] },
@@ -1194,6 +1188,13 @@
   });
 
   /* ---------- Soldes & promotions ---------- */
+  var FREE_GIFT_FIELDS = [
+    { k: 'enabled', type: 'bool', label: 'Activer la campagne' },
+    { k: 'threshold', type: 'euro', label: 'Montant du panier à partir duquel le produit est offert (€)' },
+    { k: 'product', type: 'select', label: 'Produit offert', options: function () { return [['', '— Choisir —']].concat(state.catalog.products.map(function (p) { return [p.slug, p.name]; })); } },
+    { k: 'starts', type: 'date', label: 'Début (facultatif)' },
+    { k: 'ends', type: 'date', label: 'Fin incluse (facultatif)' }
+  ];
   var SALE_FIELDS = [
     { k: 'name', label: 'Nom de la campagne (interne)', placeholder: 'ex. Soldes d’hiver 2027' },
     { k: 'kind', type: 'select', label: 'Type', options: [['promotion', 'Promotion'], ['soldes', 'Soldes (périodes officielles uniquement)']],
@@ -1237,6 +1238,13 @@
         fields: SALE_FIELDS
       }));
       if (!state.salesDraft.length) box.insertBefore(el('p', { class: 'empty', text: 'Aucune campagne. Exemple : « Promotion de rentrée », -20 % sur les polos, du 1er au 15 octobre.' }), box.firstChild);
+      if (state.site) {
+        state.freeGiftDraft = JSON.parse(JSON.stringify(state.site.free_gift || { enabled: false, threshold: 0, product: '', starts: '', ends: '' }));
+        var fgBox = el('fieldset', { class: 'card' }, [el('legend', { text: 'Cadeau à partir d’un montant' })]);
+        fgBox.appendChild(el('p', { class: 'muted small', text: 'Un produit offert automatiquement dès que le panier atteint un certain montant (hors prix de ce produit lui-même). Le seuil s’apprécie avant un éventuel code promo.' }));
+        renderFieldsInto(fgBox, state.freeGiftDraft, FREE_GIFT_FIELDS);
+        box.appendChild(fgBox);
+      }
     }).catch(function (ex) { box.innerHTML = '<p class="error">' + esc(ex.message) + '</p>'; });
   }
 
@@ -1322,7 +1330,8 @@
         req = api('PUT', '/api/admin/catalog', { catalog: catalog, what: 'Catégories' }).then(function (r) { state.catalog = catalog; return r; });
       }
       if (what === 'sales') {
-        req = api('PUT', '/api/admin/sales', { campaigns: state.salesDraft });
+        req = api('PUT', '/api/admin/sales', { campaigns: state.salesDraft })
+          .then(function () { return api('PUT', '/api/admin/content', { settings: { free_gift: state.freeGiftDraft } }); });
       }
       if (what === 'promos') {
         var bad = state.promosDraft.filter(function (p) { return !String(p.code || '').trim(); });

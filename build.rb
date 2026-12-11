@@ -488,6 +488,17 @@ def campaign_banners(date = BUILD_DATE)
   (SALES["campaigns"] || []).select { |c| c["active"] && !c["banner"].to_s.empty? && date >= c["starts"].to_s && date <= c["ends"].to_s }.map { |c| c["banner"] }
 end
 
+# Message pour le bandeau du haut pendant la campagne « cadeau à partir d'un montant »
+def free_gift_banner(date = BUILD_DATE)
+  fg = SITE["free_gift"] || {}
+  return nil unless fg["enabled"] && !fg["product"].to_s.empty?
+  return nil unless fg["starts"].to_s.empty? || date >= fg["starts"]
+  return nil unless fg["ends"].to_s.empty? || date <= fg["ends"]
+  p = PRODUCTS.find { |x| x["slug"] == fg["product"] }
+  return nil unless p
+  "🎁 #{p['name'].gsub(/[«»]/, '').squeeze(' ').strip} offert dès #{euro(fg['threshold'].to_i)} d'achat !"
+end
+
 # « Complétez le look » : produits choisis dans l'admin, sinon produits d'autres catégories
 def look_for(p, max = 3)
   chosen = (p["related"] || []).map { |slug| PRODUCTS.find { |x| x["slug"] == slug } }.compact
